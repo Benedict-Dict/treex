@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -11,7 +12,7 @@ from zipfile import ZipFile
 
 from desktop import build
 from desktop.distribution import stage
-from desktop.macos.build_macos import minimum_version
+from desktop.macos.build_macos import merge_python, minimum_version
 from desktop.macos.publish_macos import publish
 from desktop.toolchain import download, make_zip, save_archive, write_checksums
 
@@ -125,8 +126,41 @@ class DesktopBuildTests(unittest.TestCase):
             (legacy.format("10.15"), "13.0", "13.0"), (legacy.format("14.0"), "13.0", "14.0"),
         ):
             with self.subTest(report=report), patch("desktop.macos.build_macos.subprocess.check_output",
-                                                    side_effect=["/python\n", report]):
-                self.assertEqual(minimum_version("python", minimum), expected)
+                                                    side_effect=["/python\n", report]) as output:
+                self.assertEqual(minimum_version("python", minimum, "arm64"), expected)
+                # A merged Python has one minimum per architecture.
+                command = output.call_args.args[0]
+                self.assertEqual(command[command.index("-arch") + 1], "arm64")
+
+    def python_folder(self, machine):
+        folder = self.root / machine
+        (folder / "bin").mkdir(parents=True)
+        (folder / "lib").mkdir()
+        subprocess.run(["xcrun", "clang", "-arch", machine, "-x", "c", "-", "-o", folder / "bin/python3.11"],
+                       input=b"int main(void) { return 0; }", check=True)
+        (folder / "bin/python3").symlink_to("python3.11")
+        (folder / "lib/os.py").write_text("shared")
+        return folder
+
+    @unittest.skipUnless(sys.platform == "darwin", "Apple tools")
+    def test_merged_python_runs_on_both_architectures(self):
+        intel, silicon = self.python_folder("x86_64"), self.python_folder("arm64")
+        output = self.root / "merged"
+        merge_python(intel, silicon, output)
+        binary = output / "bin/python3.11"
+        for machine in ("x86_64", "arm64"):
+            subprocess.run(["xcrun", "lipo", binary, "-verify_arch", machine], check=True)
+        self.assertTrue(os.access(binary, os.X_OK))
+        self.assertEqual(os.readlink(output / "bin/python3"), "python3.11")
+        self.assertEqual((output / "lib/os.py").read_text(), "shared")
+        self.assertEqual({p.name for p in output.rglob("*")}, {"bin", "lib", "python3", "python3.11", "os.py"})
+
+    @unittest.skipUnless(sys.platform == "darwin", "Apple tools")
+    def test_python_without_a_matching_binary_is_not_merged(self):
+        intel, silicon = self.python_folder("x86_64"), self.python_folder("arm64")
+        (silicon / "bin/python3.11").rename(silicon / "bin/other")
+        with self.assertRaisesRegex(ValueError, "python3.11"):
+            merge_python(intel, silicon, self.root / "merged")
 
     def test_zip_keeps_empty_folders_and_every_archive_gets_a_checksum(self):
         staging = self.root / "staging"
