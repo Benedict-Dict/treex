@@ -287,6 +287,7 @@ class IndexTests(unittest.TestCase):
         build_index(self.options)
         self.assertEqual(retried, totals())
 
+    @unittest.skipUnless(sys.platform == "darwin", "Only macOS keeps the scope of an existing index")
     def test_macos_refresh_preserves_scope_only_for_the_same_root(self):
         package = self.folder / "Demo.app"
         package.mkdir()
