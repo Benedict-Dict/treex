@@ -121,12 +121,12 @@ class SimulatedIdentityTests(TraversalCase):
         """Report other device and inode numbers for some folders and, for a device, everything below."""
         metadata, opened = filesystem.metadata, filesystem.open_directory
 
-        def simulated(path, entry=None, *, dir_fd=None):
-            info = metadata(path, entry, dir_fd=dir_fd)
+        def simulated(path, entry=None, **options):  # Windows has no dir_fd.
+            info = metadata(path, entry, **options)
             for folder, change in identities.items():
                 current = Path(os.fspath(path))
                 if current == folder or ("st_dev" in change and folder in current.parents):
-                    fields = {name: getattr(info, name) for name in dir(info) if name.startswith("st_")}
+                    fields = {name: getattr(info, name) for name in dir(info) if not name.startswith("_")}
                     return types.SimpleNamespace(**{**fields, **change})
             return info
 
