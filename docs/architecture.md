@@ -80,7 +80,7 @@ Stored in `Treex Data` next to the program, or in `~/Library/Application Support
 - Backend: Python standard library only.
 - Windows host: `go-webview2` and the system WebView2 Runtime.
 - Linux host: the distribution's Python, PyGObject, GTK 3 and WebKitGTK 4.1. The window runs outside the bundled Python so that it uses matching system libraries.
-- Builds: PyInstaller for macOS and Linux, embedded Python and `go-winres` for Windows. PyInstaller cannot build for another system, so on a Mac Linux archives are built in a container and the Intel app runs its tools through Rosetta.
+- Builds: PyInstaller for macOS and Linux, embedded Python and `go-winres` for Windows. PyInstaller cannot build for another system, so on a Mac Linux archives are built in a container and the Intel app runs its tools through Rosetta. On an Intel Mac the Apple silicon app is built with a Python that contains both architectures.
 - Tests: Node.js, Playwright and Chromium.
 
 ## Key technical choices

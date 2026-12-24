@@ -17,6 +17,7 @@
 
 ## Releases
 - [2026-12-24] 0.1.0 ships unsigned, with a checksum file per archive and an explanation in the README. Rejected: a paid Apple or Microsoft certificate, because a recurring fee is not justified for a free open source project.
+- [2026-12-24] CI and both macOS release archives run on GitHub's Intel Macs, because Apple silicon runners were often unavailable. The Apple silicon app is therefore first launched when the draft release is checked. Rejected: building macOS archives by hand on one computer, because users would have to trust that computer.
 
 ## License
 - [2026-12-24] Apache-2.0, with author attribution in `NOTICE`. Commercial use and closed derivatives are acceptable; the license grants no rights to the name. Rejected: GPL-3.0-or-later, because the Windows archive includes Microsoft runtime DLLs and would need an additional permission.

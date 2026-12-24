@@ -141,7 +141,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: macOS-arm64, runner: macos-26, build: macos --arch arm64 --release }
+          # GitHub often has no free Apple silicon machine, so both macOS archives are built on Intel.
+          - { name: macOS-arm64, runner: macos-26-intel, build: macos --arch arm64 --release }
           - { name: macOS-x86_64, runner: macos-26-intel, build: macos --arch x64 --release }
           - { name: Windows-x64, runner: windows-2025, build: windows }
           - { name: Linux-x64, runner: ubuntu-24.04, build: linux --arch x64 --release }

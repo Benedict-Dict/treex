@@ -17,6 +17,7 @@ from treex import __version__
 FOLDER = BUILD / "macos"
 MINIMUM = "12.0"
 RELEASE_MINIMUM = "13.0"
+MACH_O = b"\xcf\xfa\xed\xfe"
 MACHINES = {"arm64": "arm64", "x64": "x86_64"}
 # System and Homebrew builds require the macOS version they were compiled on.
 PYTHON_URL = ("https://github.com/astral-sh/python-build-standalone/releases/download/20261215/"
@@ -43,14 +44,47 @@ def pinned_python(arch):
     return folder / "bin/python3"
 
 
+def merge_python(intel, silicon, output):
+    """Join two single-architecture Pythons into one that contains both."""
+    shutil.copytree(intel, output, symlinks=True)
+    for path in list(output.rglob("*")):
+        if path.is_symlink() or not path.is_file():
+            continue
+        with path.open("rb") as file:
+            if file.read(4) != MACH_O:
+                continue
+        other = silicon / path.relative_to(output)
+        if not other.is_file():
+            raise ValueError(f"No Apple silicon version of {path.relative_to(output)}")
+        merged = path.with_name(path.name + ".merged")
+        subprocess.run(["xcrun", "lipo", "-create", path, other, "-output", merged], check=True)
+        shutil.copymode(path, merged)
+        os.replace(merged, path)
+
+
+def universal_python():
+    """PyInstaller can target Apple silicon from an Intel Mac only if its Python contains both architectures."""
+    folder = FOLDER / "python-universal"
+    stamp = folder / ".treex-build"
+    expected = "\n".join(checksum for _, checksum in PYTHONS.values())
+    if not stamp.is_file() or stamp.read_text() != expected:
+        intel, silicon = (pinned_python(arch).parent.parent for arch in ("x64", "arm64"))
+        shutil.rmtree(folder, ignore_errors=True)
+        with tempfile.TemporaryDirectory(dir=FOLDER) as temporary:
+            merge_python(intel, silicon, Path(temporary) / "python")
+            os.replace(Path(temporary) / "python", folder)
+        stamp.write_text(expected)
+    return folder / "bin/python3"
+
+
 def version(value):
     return tuple(map(int, value.split(".")))
 
 
-def minimum_version(python, minimum):
+def minimum_version(python, minimum, machine):
     """Never promise an older macOS than the bundled Python supports."""
     base = subprocess.check_output([python, "-c", "import sys; print(sys._base_executable)"], text=True).strip()
-    report = subprocess.check_output(["xcrun", "vtool", "-show-build", base], text=True)
+    report = subprocess.check_output(["xcrun", "vtool", "-arch", machine, "-show-build", base], text=True)
     # Old load commands name the field "version", which newer ones use for the build tool.
     field = "version" if "LC_VERSION_MIN_MACOSX" in report else "minos"
     found = [words[1] for line in report.splitlines() if len(words := line.split()) == 2 and words[0] == field]
@@ -59,15 +93,19 @@ def minimum_version(python, minimum):
 
 def build(arch, release=False):
     require("xcrun", "Install the Xcode Command Line Tools: xcode-select --install")
-    if arch != current_arch():
+    cross = arch == "arm64" and current_arch() == "x64"
+    if arch == "x64" and current_arch() == "arm64":
         try:
             subprocess.run(["arch", f"-{MACHINES[arch]}", "/usr/bin/true"], check=True, capture_output=True)
         except subprocess.CalledProcessError as error:
             raise SystemExit("Building for Intel on Apple silicon requires Rosetta.") from error
-    base = pinned_python(arch) if release else base_python()
-    python = environment(base, FOLDER / (f"venv-{arch}" if release else "venv"))
-    minimum = minimum_version(python, RELEASE_MINIMUM if release else MINIMUM)
+    if cross:
+        python = environment(universal_python(), FOLDER / "venv-universal")
+    else:
+        base = pinned_python(arch) if release else base_python()
+        python = environment(base, FOLDER / (f"venv-{arch}" if release else "venv"))
     machine = MACHINES[arch]
+    minimum = minimum_version(python, RELEASE_MINIMUM if release else MINIMUM, machine)
     modules = FOLDER / "swift-cache"
     modules.mkdir(parents=True, exist_ok=True)
 
@@ -89,6 +127,7 @@ def build(arch, release=False):
         os.replace(source / "web", resources / "web")
         subprocess.run([
             python, "-m", "PyInstaller", "--noconfirm", "--log-level", "WARN", "--onedir", "--name", "treex-backend",
+            "--target-arch", machine,
             "--workpath", work / "pyinstaller", "--specpath", work, "--distpath", work / "runtime",
             "--add-data", f"{source / BACKEND_SOURCES}:.", "backend.py",
         ], cwd=source, env=env, check=True)
