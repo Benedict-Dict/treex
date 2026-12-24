@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Treex</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles/base.css">
+  <link rel="stylesheet" href="/styles/shell.css">
+  <link rel="stylesheet" href="/styles/results.css">
+  <link rel="stylesheet" href="/styles/history.css">
+  <link rel="stylesheet" href="/styles/tree.css">
+  <link rel="stylesheet" href="/styles/panels.css">
+  <link rel="stylesheet" href="/styles/responsive.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="identity"><img src="/favicon.svg" width="27" height="27" alt=""><strong>Treex</strong></div>
+    <nav id="views" data-i18n-aria="sections">
+      <button data-view="overview" data-icon="overview" aria-current="page"><span data-i18n="overview"></span></button>
+      <button data-view="tree" data-icon="tree" disabled><span data-i18n="treeTitle"></span></button>
+      <button data-view="apps" data-icon="apps" hidden disabled><span data-i18n="applications"></span></button>
+      <button data-view="history" data-icon="history" disabled><span data-i18n="changes"></span></button>
+      <button data-view="review" data-icon="saved"><span data-i18n="reviewTitle"></span></button>
+      <h2 data-i18n="collections"></h2>
+      <button data-view="generated" data-icon="projects" disabled><span data-i18n="generatedTitle"></span></button>
+      <button data-find="size" data-icon="largest" disabled><span data-i18n="largest"></span></button>
+      <button data-find="age" data-icon="age" disabled><span data-i18n="oldest"></span></button>
+    </nav>
+    <button id="preferences-open" data-icon="preferences"><span data-i18n="preferences"></span></button>
+  </aside>
+  <dialog id="preferences" aria-labelledby="preferences-heading">
+    <div class="report-heading">
+      <h1 id="preferences-heading" data-i18n="preferences"></h1>
+      <button class="tool" id="preferences-close" data-icon="close" data-i18n-aria="close"></button>
+    </div>
+    <label><span data-i18n="language"></span>
+      <select id="language"><option value="en" lang="en">English</option><option value="ru" lang="ru">Русский</option></select>
+    </label>
+    <label class="value-setting"><span data-i18n="theme"></span>
+      <select id="theme">
+        <option value="system" data-i18n="systemTheme"></option>
+        <option value="light" data-i18n="lightTheme"></option>
+        <option value="dark" data-i18n="darkTheme"></option>
+      </select>
+    </label>
+    <div class="units"><span data-i18n="sizeUnits"></span>
+      <div class="size-units" id="size-units" role="group" data-i18n-aria="sizeUnits">
+        <button type="button" class="action" data-size-base="1000" aria-pressed="false" data-i18n="decimalUnitLabel" data-i18n-title="decimalUnits" data-i18n-aria="decimalUnits">GB</button>
+        <button type="button" class="action" data-size-base="1024" aria-pressed="true" data-i18n="binaryUnitLabel" data-i18n-title="binaryUnits" data-i18n-aria="binaryUnits">GiB</button>
+      </div>
+    </div>
+    <div id="index-state"></div>
+    <div id="app-version"></div>
+  </dialog>
+  <main class="workspace" id="workspace">
+    <header class="toolbar">
+      <button class="tool" id="sidebar-toggle" data-icon="sidebar" aria-controls="sidebar" data-i18n-aria="sidebar" data-i18n-title="sidebar"></button>
+      <div id="location" hidden><strong id="disk-path"></strong><span id="index-date"></span></div>
+      <button id="errors" class="action errors" hidden></button>
+      <button class="tool search-trigger" id="open-discovery" data-icon="search" aria-controls="discovery" aria-expanded="false" disabled><span data-i18n="search"></span> <kbd>/</kbd></button>
+      <button id="refresh" class="action" data-icon="rescan" disabled><span></span></button>
+    </header>
+    <div class="tree-toolbar" id="tree-toolbar" hidden>
+      <button class="tool" id="back" data-icon="back" data-i18n-aria="back" data-i18n-title="back" disabled></button>
+      <nav class="breadcrumbs" id="breadcrumbs" data-i18n-aria="breadcrumbs"></nav>
+      <div id="settings" role="group" data-i18n-aria="settings">
+        <button class="tool" id="filters-toggle" data-icon="filter" popovertarget="filters" data-i18n-title="filters"><span data-i18n="filters"></span><b id="filter-count"></b></button>
+        <div id="filters" class="popup" popover>
+          <div class="filters">
+            <label class="filter-pill"><input id="hidden-files" type="checkbox"> <span data-i18n="hiddenFiles"></span></label>
+            <label class="filter-pill"><input id="folders-only" type="checkbox"> <span data-i18n="foldersOnly"></span></label>
+            <label class="filter-pill"><input id="show-errors" type="checkbox" checked> <span data-i18n="showErrors"></span></label>
+          </div>
+          <label class="value-setting"><span data-i18n="minSize"></span><input id="min-size" type="number" min="0" max="1000000000" step="any" value="0"> <span data-i18n="mib"></span></label>
+          <button class="action" id="filter-reset" data-i18n="resetFilters"></button>
+        </div>
+        <button class="tool" id="display-toggle" data-icon="display" popovertarget="display" data-i18n-title="display"><span data-i18n="display"></span></button>
+        <div id="display" class="popup" popover>
+          <label class="value-setting"><span data-i18n="depth"></span>
+            <select id="depth"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+          </label>
+          <label class="value-setting"><span data-i18n="top"></span><input id="top" type="number" min="1" max="25" step="1" value="6"></label>
+          <label class="value-setting"><span data-i18n="color"></span>
+            <select id="color">
+              <option value="type" data-i18n="colorType"></option>
+              <option value="size" data-i18n="colorSize"></option>
+              <option value="age" data-i18n="colorAge"></option>
+            </select>
+          </label>
+          <p data-i18n="gesture"></p>
+          <p id="preview-hint" data-i18n="previewHint" hidden></p>
+        </div>
+      </div>
+      <button class="tool" id="details-toggle" aria-pressed="true" aria-controls="inspector" data-icon="info" data-i18n-title="details" data-i18n-aria="details"></button>
+    </div>
+    <div id="notices">
+      <p class="announcement" id="scan-announcement" role="status"></p>
+      <div class="scan-status" id="scan-status" hidden>
+        <progress id="scan-progress" data-i18n-aria="scanProgress"></progress>
+        <span id="scan-message"></span>
+        <button class="action" id="cancel-scan" data-i18n="cancelScan" hidden></button>
+        <button class="tool" id="dismiss-status" data-icon="close" data-i18n-aria="close"></button>
+      </div>
+      <p class="scan-status" id="file-action-status" role="status" hidden></p>
+    </div>
+    <section id="welcome" hidden>
+      <img src="/favicon.svg" alt="" width="62" height="62">
+      <h1 data-i18n="createIndex"></h1>
+      <p data-i18n="createHelp"></p>
+      <div id="scan-root"></div>
+      <button class="refresh" id="first-scan" data-i18n="firstScan"></button>
+    </section>
+    <section class="primary-view" id="overview" aria-labelledby="overview-title">
+      <div class="primary-inner">
+        <div class="report-heading">
+          <h1 id="overview-title" data-i18n="overview"></h1>
+          <button type="button" class="action" id="overview-copy" data-i18n="copySummary" hidden></button>
+        </div>
+        <p id="overview-status" class="view-status" role="status"></p>
+        <div id="overview-content" hidden>
+          <div class="overview-metrics" id="overview-metrics"></div>
+          <button type="button" id="overview-measure" class="action more-results" data-i18n="spaceTitle"></button>
+          <div class="overview-volumes" id="overview-volumes" hidden></div>
+          <section aria-labelledby="largest-folders">
+            <div class="folder-heading">
+              <h2 id="largest-folders" data-i18n="largestFolders"></h2>
+              <span data-i18n="barScale"></span>
+            </div>
+            <div class="overview-folders" id="overview-folders"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+    <section class="primary-view" id="history" aria-labelledby="history-title" hidden>
+      <div class="primary-inner">
+        <div class="report-heading">
+          <h1 id="history-title" data-i18n="changes"></h1>
+          <button type="button" class="action" id="history-copy" data-i18n="copySummary" hidden></button>
+        </div>
+        <div class="history-tabs snapshot-switch">
+          <button type="button" class="action" id="full-scans" aria-pressed="true" data-i18n="fullHistory"></button>
+          <button type="button" class="action" id="folder-scans" aria-pressed="false" data-i18n="snapshotTitle"></button>
+          <button type="button" class="action" id="space-scans" aria-pressed="false" data-i18n="spaceTab"></button>
+        </div>
+        <section class="space-panel" id="space-panel" hidden aria-labelledby="space-scans">
+          <p id="space-status" class="view-status" role="status"></p>
+          <p id="space-dates" class="history-dates"></p>
+          <div id="space-results" class="space-results"></div>
+          <div class="history-tabs">
+            <button type="button" class="action" id="space-check" data-i18n="spaceCheck" hidden></button>
+            <button type="button" class="action" id="space-start" data-i18n="spaceStart" disabled></button>
+          </div>
+          <p id="space-hint" class="view-status" hidden></p>
+        </section>
+        <section class="snapshot-panel" id="snapshot-panel" hidden>
+          <div class="history-controls" id="snapshot-controls">
+            <label><span data-i18n="dir"></span><select id="snapshot-path"></select></label>
+            <label><span data-i18n="changeBefore"></span><select id="snapshot-before"></select></label>
+            <label><span data-i18n="changeAfter"></span><select id="snapshot-after"></select></label>
+            <button type="button" class="action" id="snapshot-repeat" data-i18n="snapshotRepeat"></button>
+          </div>
+          <p class="view-status" id="snapshot-status" role="status"></p>
+          <div id="snapshot-totals"></div>
+        </section>
+        <p class="view-status" id="history-status" role="status"></p>
+        <button type="button" class="action" id="history-previous" hidden></button>
+        <div id="history-content" hidden>
+          <p class="history-dates" id="history-dates"></p>
+          <div class="history-controls">
+            <div class="history-tabs" id="history-tabs" role="group" data-i18n-aria="changes">
+              <button class="action" type="button" data-history-view="folders" aria-pressed="true" data-i18n="changeFolders"></button>
+              <button class="action" type="button" data-history-view="files" aria-pressed="false" data-i18n="changeFiles"></button>
+              <button class="action" type="button" data-history-view="coverage" aria-pressed="false" data-i18n="changeCoverage"></button>
+            </div>
+            <label id="history-metric-control"><span data-i18n="typeOfSize"></span>
+              <select id="history-metric">
+                <option value="allocated" data-i18n="diskSize"></option>
+                <option value="logical" data-i18n="logicalSize"></option>
+              </select>
+            </label>
+            <label id="history-filter-control"><span data-i18n="changeType"></span>
+              <select id="history-filter">
+                <option value="" data-i18n="allChanges"></option>
+                <option value="added" data-i18n="added"></option>
+                <option value="removed" data-i18n="removed"></option>
+                <option value="grown" data-i18n="grown"></option>
+                <option value="shrunk" data-i18n="shrunk"></option>
+                <option value="modified" data-i18n="modifiedEntry"></option>
+                <option value="moved" data-i18n="moved"></option>
+              </select>
+            </label>
+          </div>
+          <div id="history-scope" class="history-scope" hidden>
+            <span id="history-folder"></span>
+            <button type="button" class="action" id="history-clear-folder" data-i18n="scopeAll"></button>
+          </div>
+          <div class="history-table-wrap" id="history-table-wrap" hidden>
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="changePath"></th>
+                  <th scope="col" data-i18n="changeType"></th>
+                  <th scope="col" class="history-size" data-i18n="changeBefore"></th>
+                  <th scope="col" class="history-size" data-i18n="changeAfter"></th>
+                  <th scope="col" class="history-size" data-i18n="changeDelta"></th>
+                </tr>
+              </thead>
+              <tbody id="history-rows"></tbody>
+            </table>
+          </div>
+          <p id="history-results-status" class="view-status" aria-live="polite"></p>
+          <button type="button" class="action more-results" id="history-more" data-i18n="loadMore" hidden></button>
+        </div>
+      </div>
+    </section>
+    <section class="primary-view" id="generated" aria-labelledby="generated-title" hidden>
+      <div class="primary-inner">
+        <div class="report-heading">
+          <h1 id="generated-title" data-i18n="generatedTitle"></h1>
+          <button type="button" class="action" id="generated-copy" data-i18n="copySummary" hidden></button>
+        </div>
+        <div class="history-controls">
+          <label><span data-i18n="type"></span>
+            <select id="generated-kind">
+              <option value="all" data-i18n="allTypes"></option>
+              <option value="dependencies" data-i18n="generatedDependencies"></option>
+              <option value="environment" data-i18n="generatedEnvironment"></option>
+              <option value="build" data-i18n="generatedBuild"></option>
+              <option value="cache" data-i18n="generatedCache"></option>
+            </select>
+          </label>
+          <label><span data-i18n="searchSort"></span>
+            <select id="generated-sort">
+              <option value="size" data-i18n="largest"></option>
+              <option value="files" data-i18n="mostFiles"></option>
+            </select>
+          </label>
+        </div>
+        <p id="generated-status" class="view-status" role="status"></p>
+        <div class="discovery-results" id="generated-results"></div>
+        <button class="action more-results" type="button" id="generated-more" data-i18n="loadMore" hidden></button>
+      </div>
+    </section>
+    <section class="primary-view" id="review" aria-labelledby="review-title" hidden>
+      <div class="primary-inner">
+        <div class="report-heading">
+          <h1 id="review-title" data-i18n="reviewTitle"></h1>
+          <div class="review-heading">
+            <button type="button" class="action" id="review-copy" data-i18n="copySummary" hidden></button>
+            <button type="button" class="action" id="review-recheck" data-i18n="reviewRecheck"></button>
+          </div>
+        </div>
+        <p id="review-status" class="view-status" role="status"></p>
+        <div class="discovery-results" id="review-results"></div>
+        <button class="action more-results" type="button" id="review-more" data-i18n="loadMore" hidden></button>
+      </div>
+    </section>
+    <section class="primary-view" id="applications" aria-labelledby="apps-title" hidden>
+      <div class="primary-inner">
+        <h1 id="apps-title" data-i18n="applications"></h1>
+        <p class="view-status" id="apps-status" role="status"></p>
+        <button type="button" class="action" id="apps-check" data-i18n="appsCheck" hidden></button>
+        <div class="discovery-results" id="app-results"></div>
+        <button class="action more-results" id="apps-more" type="button" data-i18n="loadMore" hidden></button>
+      </div>
+    </section>
+    <section class="viewport" id="viewport" data-i18n-aria="product" aria-busy="true" hidden>
+      <div class="world" id="world" hidden>
+        <div class="plane" id="plane">
+          <svg id="links" class="links" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+          <div class="nodes" id="nodes"></div>
+        </div>
+      </div>
+      <div class="notice" id="notice" role="status" hidden>
+        <strong id="notice-title"></strong>
+        <p id="notice-text"></p>
+      </div>
+      <div class="viewport-bar" id="viewport-bar" hidden>
+        <div class="zoom" role="group" data-i18n-aria="zoom">
+          <button id="zoom-out" type="button" data-i18n-aria="zoomOut">−</button>
+          <output id="zoom-value">100%</output>
+          <button id="zoom-in" type="button" data-i18n-aria="zoomIn">+</button>
+          <button id="zoom-fit" type="button" data-i18n-aria="zoomFit" data-i18n-title="zoomFit">⊡</button>
+        </div>
+      </div>
+    </section>
+    <aside class="inspector" id="inspector" data-i18n-aria="details" hidden>
+      <div id="inspector-body"></div>
+    </aside>
+    <aside id="discovery" aria-labelledby="discovery-title" hidden>
+      <div class="discovery-fixed">
+      <div class="discovery-header">
+        <h2 id="discovery-title" hidden></h2>
+        <input id="search-query" type="search" maxlength="128" data-i18n-aria="searchName" data-i18n-placeholder="searchName">
+        <select id="discovery-modes" data-i18n-aria="explore">
+          <option value="search" data-i18n="search"></option>
+          <option value="size" data-i18n="largest"></option>
+          <option value="age" data-i18n="oldest"></option>
+        </select>
+        <button id="discovery-close" type="button" class="tool" data-icon="close" data-i18n-aria="close"></button>
+      </div>
+      <div id="search-controls">
+        <div class="search-scope" id="search-scope">
+          <button type="button" class="action" id="scope-all" data-i18n="scopeAll" aria-pressed="true"></button>
+          <button type="button" class="action" id="scope-current" data-i18n="scopeCurrent" disabled></button>
+          <span id="scope-path" dir="auto"></span>
+        </div>
+        <details class="search-filters">
+          <summary data-i18n="searchFilters"></summary>
+          <div class="search-filter-fields">
+            <label><span data-i18n="type"></span>
+              <select id="search-type">
+                <option value="" data-i18n="allTypes"></option>
+                <option value="file" data-i18n="file"></option>
+                <option value="dir" data-i18n="dir"></option>
+                <option value="bundle" data-i18n="bundle"></option>
+                <option value="symlink" data-i18n="symlink"></option>
+                <option value="other" data-i18n="other"></option>
+              </select>
+            </label>
+            <label><span data-i18n="searchMinSize"></span><input id="search-min-size" type="number" min="0" max="1000000000" step="any"></label>
+            <label><span data-i18n="modifiedFrom"></span><input id="search-from" type="date" min="1970-01-02" max="9999-12-31"></label>
+            <label><span data-i18n="modifiedTo"></span><input id="search-to" type="date" min="1970-01-02" max="9999-12-31"></label>
+            <label><span data-i18n="searchSort"></span>
+              <select id="search-sort">
+                <option value="" data-i18n="indexOrder"></option>
+                <option value="size" data-i18n="largest"></option>
+                <option value="age" data-i18n="oldest"></option>
+              </select>
+            </label>
+          </div>
+        </details>
+        <div class="active-search" id="active-search" hidden>
+          <span id="search-summary"></span>
+          <button class="action" type="button" id="search-reset" data-i18n="resetFilters"></button>
+        </div>
+      </div>
+      <p id="discovery-status" aria-live="polite"></p>
+      </div>
+      <div class="discovery-scroll" id="discovery-scroll">
+        <div id="discovery-results" class="discovery-results"></div>
+        <button id="discovery-more" type="button" class="action" data-i18n="loadMore" hidden></button>
+      </div>
+    </aside>
+  </main>
+  <dialog id="space-confirm" aria-labelledby="space-heading" aria-describedby="space-replace-note">
+    <form method="dialog">
+      <h2 id="space-heading" data-i18n="spaceReplaceTitle"></h2>
+      <p id="space-replace-note" data-i18n="spaceReplaceNote"></p>
+      <div class="history-tabs">
+        <button class="action" data-i18n="snapshotCancel" autofocus></button>
+        <button type="button" class="refresh" id="space-replace" data-i18n="spaceReplace"></button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="snapshot-dialog" aria-labelledby="snapshot-heading">
+    <form id="snapshot-form">
+      <h2 id="snapshot-heading" data-i18n="snapshotCreate"></h2>
+      <p class="result-path" id="snapshot-root"></p>
+      <p data-i18n="snapshotNote"></p>
+      <label><span data-i18n="snapshotCaption"></span>
+        <input type="text" maxlength="80" id="snapshot-label" autocomplete="off" autofocus>
+      </label>
+      <div class="history-tabs">
+        <button type="button" class="action" id="snapshot-cancel" data-i18n="snapshotCancel"></button>
+        <button type="submit" class="refresh" data-i18n="snapshotSave"></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

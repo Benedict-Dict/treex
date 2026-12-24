@@ -1,0 +1,70 @@
+.inspector, #discovery {
+  grid-area: 3 / 2 / 4 / 3; width: clamp(270px,25vw,330px); overflow: auto;
+  background: var(--paper); border-left: 1px solid var(--line);
+}
+
+#inspector-body { padding: 18px 19px; }
+.inspector-name { margin: 0; font-size: 19px; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.inspector-path { margin: 7px 0 18px; color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.inspector dl { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 9px 10px; margin: 0; font-size: 12px; }
+.inspector dt { color: var(--muted); overflow-wrap: anywhere; }
+.inspector dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.inspector-message { margin: 14px 0 0; padding: 9px; border-radius: 6px; background: var(--alert-bg); color: var(--alert); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.inspector-retry { margin-top: 10px; max-width: 100%; }
+
+.inspector-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.inspector-actions .action { padding-inline: 8px; }
+.inspector-actions .more-actions { margin-left: auto; }
+#inspector-body > dl { margin-top: 14px; }
+.technical { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.technical summary { margin-bottom: 12px; color: var(--green); }
+.coverage-note { color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+#discovery {
+  min-width: 0;
+  min-height: 0;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+}
+.discovery-fixed { padding: 13px; flex: 0 0 auto; }
+.discovery-scroll { min-height: 125px; overflow: auto; padding: 2px 13px 15px; }
+.discovery-header { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; }
+#discovery-close { grid-area: 1 / 2; }
+#discovery-title, #search-query, #discovery-modes { grid-column: 1; min-width: 0; }
+#discovery-modes { width: fit-content; max-width: 100%; font-size: 13px; font-weight: 600; }
+#search-query:not([hidden]) + #discovery-modes { grid-column: 1 / -1; }
+#discovery .active-search { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; }
+#search-summary { line-height: 1.5; overflow-wrap: anywhere; }
+#search-summary:empty { display: none; }
+#discovery #search-reset { color: var(--green); border: none; padding: 0; min-height: 22px; }
+#search-reset:hover { text-decoration: underline; }
+.discovery-header h2 { margin: 0; font-size: 18px; }
+#search-query {
+  width: 100%; padding: 8px; background: var(--canvas);
+  color: var(--ink); border: 1px solid var(--line); border-radius: 6px; font: inherit;
+}
+#discovery-status:empty { display: none; }
+#discovery-status { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.search-filters { margin-top: 8px; font-size: 12px; }
+.search-filters summary { cursor: pointer; color: var(--green); }
+.search-filter-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding-top: 7px; }
+.search-filter-fields label { display: grid; min-width: 0; gap: 3px; color: var(--muted); }
+.search-filter-fields input, .search-filter-fields select {
+  min-width: 0; color: var(--ink); background: var(--canvas); border: 1px solid var(--line);
+  border-radius: 5px; padding: 4px; font: inherit;
+}
+.search-scope { margin-top: 8px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+#scope-path { width: 100%; max-height: 4.5em; overflow: auto; line-height: 1.5; overflow-wrap: anywhere; color: var(--muted); }
+#scope-path:empty { display: none; }
+.result-error { grid-column: 1 / -1; color: var(--alert); overflow-wrap: anywhere; font-size: 11px; }
+#discovery-more { margin-top: 10px; }
+
+/* Truncate the root first so identically named results show their parent folders. */
+.search-path { direction: rtl; text-align: left; }
+.search-path bdi { direction: ltr; }
+#discovery .result-value { font-size: 12px; color: var(--muted); }
+#discovery .discovery-item { padding: 10px 3px; }
+#discovery .discovery-item .result-value { max-width: 105px; text-align: right; overflow-wrap: anywhere; }
+#discovery .result-row { padding-right: 0; }
+#discovery .action { padding-inline: 7px; }

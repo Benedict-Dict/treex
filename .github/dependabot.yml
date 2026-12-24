@@ -1,0 +1,16 @@
+# Weekly update pull requests for pinned GitHub Actions, the Windows launcher and the build tools.
+# Updated by hand: the Python runtimes, go-winres and the Docker image in desktop/, and Playwright in ci.yml and README.md.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: gomod
+    directory: /desktop/windows
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /desktop
+    schedule:
+      interval: weekly

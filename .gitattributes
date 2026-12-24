@@ -1,0 +1,6 @@
+# Archives are compared with the sources byte by byte, also on Windows.
+* text=auto eol=lf
+
+# >>> agent-kit (managed block)
+.githooks/* text eol=lf
+# <<< agent-kit

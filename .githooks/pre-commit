@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# agent-kit pre-commit guard.
+# Reports (mode=warn, default) or blocks (mode=block) when staged changes have:
+# an oversized diff, a stray .md file, doc limit violations, or an obvious secret.
+# Settings: .githooks/kit.conf
+# Skip once: KIT_SKIP=1 git commit ...   (or git commit --no-verify)
+set -u
+
+[ "${KIT_SKIP:-0}" = "1" ] && exit 0
+
+HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+cd "$ROOT" || exit 0
+CONF=".githooks/kit.conf"
+# shellcheck source=kit-config.sh
+. "$HOOK_DIR/kit-config.sh" || exit 1
+
+MODE="$(conf_get MODE warn)"
+case "$MODE" in
+  warn|block) ;;
+  *) MODE=warn ;;
+esac
+MAX_LINES="$(conf_num MAX_DIFF_LINES 1000)"
+MAX_FILES="$(conf_num MAX_DIFF_FILES 30)"
+
+problems=""
+add() {
+  problems="${problems}  - $1"$'\n'
+}
+
+# 1. Diff size (lockfiles are not counted).
+stats="$(git diff --cached --numstat | awk '
+  $3 ~ /(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|poetry\.lock|uv\.lock|Pipfile\.lock|pdm\.lock|go\.sum|Gemfile\.lock|composer\.lock|flake\.lock|pubspec\.lock|mix\.lock|Package\.resolved)$/ { next }
+  { f++; if ($1 ~ /^[0-9]+$/) l += $1 + $2 }
+  END { print f + 0, l + 0 }')"
+files="${stats% *}"
+lines="${stats#* }"
+if [ "$lines" -gt "$MAX_LINES" ]; then
+  add "large diff: $lines changed lines (limit $MAX_LINES). Split the commit or confirm it is intended."
+fi
+if [ "$files" -gt "$MAX_FILES" ]; then
+  add "many files: $files changed files (limit $MAX_FILES). Split the commit or confirm it is intended."
+fi
+
+# 2. New .md files must be well-known files or live in docs/ (docs/ is checked against the doc map below).
+# Renames count as new paths, so moving a doc out of docs/ is caught too.
+while IFS= read -r -d '' f; do
+  case "$f" in
+    README.md|*/README.md|CHANGELOG.md|CONTRIBUTING.md|SECURITY.md|CODE_OF_CONDUCT.md|AGENTS.md|CLAUDE.md|docs/*.md) ;;
+    # GitHub reads pull request templates from these paths.
+    .github/pull_request_template.md|.github/PULL_REQUEST_TEMPLATE.md|.github/PULL_REQUEST_TEMPLATE/*.md) ;;
+    *.md) add "new markdown file outside the doc map: $f" ;;
+  esac
+done < <(git diff --cached --name-only -z --diff-filter=AR)
+
+# 3. Doc limits, headers and doc map (only when docs are part of the commit).
+doc_changes=0
+git diff --cached --quiet --no-renames -- AGENTS.md docs/ || doc_changes=$?
+if [ "$doc_changes" -eq 1 ]; then
+  if ! docs_out="$(bash "$HOOK_DIR/check-docs.sh" --staged "$ROOT" 2>&1)" && [ -z "$docs_out" ]; then
+    add "could not check the staged documentation"
+  fi
+  while IFS= read -r line; do
+    [ -z "$line" ] || add "${line#kit: }"
+  done <<< "$docs_out"
+elif [ "$doc_changes" -ne 0 ]; then
+  add "could not determine which documentation files are staged"
+fi
+
+# 4. Obvious secrets. Heuristic only; not a replacement for a dedicated scanner.
+secret_re='-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}'
+hits="$(git diff --cached -U0 --no-color | grep -E '^\+' | grep -vE '^\+\+\+' | grep -cE -e "$secret_re" || true)"
+if [ "${hits:-0}" -gt 0 ]; then
+  add "possible secret in the added lines ($hits match). Values are not printed; check the staged diff."
+fi
+envfiles="$(git diff --cached --name-only --diff-filter=AM | grep -E '(^|/)\.env($|\.)' | grep -vE '\.env\.(example|sample|template)$' || true)"
+if [ -n "$envfiles" ]; then
+  add "env file staged: $(printf '%s' "$envfiles" | tr '\n' ' ')"
+fi
+
+if [ -n "$problems" ]; then
+  {
+    echo "agent-kit guard found problems (mode: $MODE):"
+    printf '%s' "$problems"
+    echo "Skip once with KIT_SKIP=1 or --no-verify (the agent needs user approval for that, see AGENTS.md)."
+  } >&2
+  if [ "$MODE" = "block" ]; then
+    exit 1
+  fi
+fi
+exit 0

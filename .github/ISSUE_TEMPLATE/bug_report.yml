@@ -1,0 +1,57 @@
+name: Bug report
+description: Something in Treex does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Remove private paths and file names from text, screenshots and logs.
+        Report security problems privately instead, see `SECURITY.md`.
+  - type: input
+    id: version
+    attributes:
+      label: Treex version
+      description: Shown at the bottom of Settings.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: archive
+    attributes:
+      label: Archive
+      options:
+        - Windows x64
+        - macOS, Apple silicon
+        - macOS, Intel
+        - Linux, Intel and AMD
+        - Linux, ARM64
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Windows 11 25H2, macOS 26.2, Ubuntu 24.04
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What to do to see the problem.
+      placeholder: |
+        1. Open ...
+        2. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Error text, screenshots or logs

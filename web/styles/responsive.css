@@ -1,0 +1,35 @@
+@container (max-width: 430px) {
+  .saved-size { max-width: 105px; }
+  .review-item { gap: 4px; }
+}
+@container (min-width: 671px) and (max-width: 840px) {
+  .overview-metrics .metric dd:not(.metric-note) { font-size: 16px; }
+}
+@container (max-width: 670px) {
+  .app-row { grid-template-columns: minmax(0,1fr) auto; padding-bottom: 10px; }
+  .app-row > .action { grid-row: 2; justify-self: start; margin-inline: 8px; }
+  .overview-metrics, .overview-volumes { grid-template-columns: 1fr; gap: 12px; }
+  .metric { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,auto); gap: 4px; }
+  .metric dd { font-size: 15px; }
+  .metric-note { grid-column: 1 / -1; }
+  .folder-row { grid-template-columns: 19px minmax(0,1.3fr) minmax(22px,1fr) 92px; gap: 7px; padding-inline: 4px; }
+}
+@media (max-width: 760px) {
+  .toolbar { padding-inline: 8px; gap: 4px; }
+  #open-discovery { width: auto; }
+  #open-discovery span, kbd, #settings .tool span { display: none; }
+  #discovery, .inspector { position: absolute; right: 0; top: 0; bottom: 0; z-index: 3; box-shadow: -4px 0 14px #102e2010; }
+  .workspace { position: relative; }
+}
+@media (max-width: 560px) {
+  #sidebar { position: fixed; top: 58px; bottom: 0; z-index: 5; box-shadow: 3px 4px 18px #102e201c; }
+  .compact #sidebar { display: none; }
+  .workspace { grid-column: 1 / -1; }
+  #errors { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+  .tree-toolbar { gap: 2px; padding-inline: 5px; }
+  #settings { gap: 0; }
+  #location { font-size: 11px; }
+  #refresh svg { display: none; }
+  #refresh { flex-shrink: 1; padding: 4px; }
+  .inspector, #discovery { max-width: 85vw; }
+}

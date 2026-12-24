@@ -1,0 +1,9 @@
+[project]
+name = "treex"
+version = "0.1.0"
+description = "Local disk explorer with SQLite indexes and snapshot comparisons"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = []
