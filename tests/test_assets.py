@@ -45,6 +45,8 @@ class ViewerAssetsTests(unittest.TestCase):
                 expected = {route: entry for route, entry in source.items()
                             if system == "macos" or route not in MAC_ONLY}
                 self.assertEqual(json.loads((root / MANIFEST).read_text(encoding="utf-8")), expected)
+                # The archive has to match a checkout on any system, so Windows may not add CRLF.
+                self.assertNotIn(b"\r", (root / MANIFEST).read_bytes())
                 files = {entry["file"] for entry in expected.values()}
                 self.assertEqual({p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()},
                                  files | {MANIFEST})
