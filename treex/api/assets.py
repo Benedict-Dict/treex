@@ -59,7 +59,7 @@ def copy_web(source, destination, platform):
         target = destination / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, target)
-    (destination / MANIFEST).write_text(json.dumps(routes, indent=2) + "\n", encoding="utf-8")
+    (destination / MANIFEST).write_text(json.dumps(routes, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":
